@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu de Centralisation TVA - Institut Saint-Luc de Frameries</title>
+    
+    <!-- 1. Tailwind CSS pour le style -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React et ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Babel pour traduire le JSX dans le navigateur -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Police -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Roboto', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; }
+            .page-break { page-break-inside: avoid; margin-bottom: 2rem; border: 1px solid #ccc; padding: 1rem; }
+        }
+        .print-only { display: none; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0"
+  }
+}
+</script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <!-- SCRIPT DU JEU -->
+    <script type="text/babel">
+        // --- CONSTANTES & DONNÉES ---
+        
+        const { useState, useEffect, useMemo } = React;
+
+        // Icônes SVG simplifiées (pour éviter les dépendances externes)
+        const Icons = {
+            Calculator: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>,
+            School: () => <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m4 6 8-4 8 4"/><path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2"/><path d="M14 22v-4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v4"/><path d="M18 5v17"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+            BookOpen: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 1-4 4v14a3 3 0 0 0 3-3h7z"/></svg>,
+            CheckCircle: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+            AlertCircle: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>,
+            ArrowRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>,
+            ArrowRightLeft: () => <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>,
+            Trash: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>,
+            Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>,
+            Refresh: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>,
+            Printer: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>,
+            Party: () => <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3v0a2.9 2.9 0 0 0 1.96 3L22 9.5"/><path d="m6 4 2.24.75a2.9 2.9 0 0 0 1.96 3v0a2.9 2.9 0 0 0-1.96 3L6 11.5"/><path d="m4.5 16.5-2.29.74a2.9 2.9 0 0 0-1.97 3v0a2.9 2.9 0 0 0 1.97 3.01L4.5 24"/><path d="m21 15-9-5 9-5"/></svg>
+        };
+
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('fr-BE', {
+                style: 'currency',
+                currency: 'EUR',
+                minimumFractionDigits: 2
+            }).format(amount);
+        };
+
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+        const parseAmount = (input) => parseFloat(input.replace(',', '.').replace(/[^0-9.]/g, '')) || 0;
+
+        const createRow = (code, name, debit, credit, isVat) => ({
+            id: generateId(), code, name, debit, credit, isVat
+        });
+
+        const MANUAL_ACCOUNTS = [
+            { code: "4119", name: "Compte courant administration TVA (À récupérer)" },
+            { code: "4519", name: "Compte courant administration TVA (À payer)" }
+        ];
+
+        const SCENARIOS = [
+            {
+                id: 1,
+                name: "Scénario 1 : Classique - TVA à Payer",
+                rows: [
+                    createRow("1000", "Capital souscrit", 0, 60000, false),
+                    createRow("2400", "Mobilier et matériel", 12000, 0, false),
+                    createRow("4000", "Clients", 28000, 0, false),
+                    createRow("4110", "TVA à récupérer sur achats", 5200, 0, true),
+                    createRow("4111", "TVA déductible intracommunautaire", 900, 0, true),
+                    createRow("4400", "Fournisseurs", 0, 21000, false),
+                    createRow("4510", "TVA à payer sur ventes", 0, 7800, true),
+                    createRow("4511", "TVA à payer intracommunautaire", 0, 650, true),
+                    createRow("4512", "TVA à payer import + report", 0, 430, true),
+                    createRow("5500", "Banque", 87000, 0, false)
+                ]
+            },
+            {
+                id: 2,
+                name: "Scénario 2 : Investissement important - TVA à Récupérer",
+                rows: [
+                    createRow("1000", "Capital", 0, 100000, false),
+                    createRow("2300", "Installations techniques", 80000, 0, false),
+                    createRow("4110", "TVA à récupérer sur achats", 2400, 0, true),
+                    createRow("4115", "TVA déductible sur investissements", 16800, 0, true),
+                    createRow("4400", "Fournisseurs", 0, 96800, false),
+                    createRow("4510", "TVA à payer sur ventes", 0, 8500, true),
+                    createRow("4513", "TVA Cocontractant (Dette)", 0, 1500, true),
+                    createRow("4118", "TVA Cocontractant (Créance)", 1500, 0, true),
+                    createRow("5500", "Banque", 25000, 0, false)
+                ]
+            },
+            {
+                id: 3,
+                name: "Scénario 3 : Balance Équilibrée (Rare)",
+                rows: [
+                    createRow("4000", "Clients", 12100, 0, false),
+                    createRow("4110", "TVA à récupérer sur achats", 4200, 0, true),
+                    createRow("4400", "Fournisseurs", 0, 24200, false),
+                    createRow("4510", "TVA à payer sur ventes", 0, 4200, true),
+                    createRow("6040", "Achats de marchandises", 20000, 0, false),
+                    createRow("7000", "Ventes de marchandises", 0, 20000, false)
+                ]
+            },
+            {
+                id: 4,
+                name: "Scénario 4 : Régularisations",
+                rows: [
+                    createRow("4000", "Clients", 5000, 0, false),
+                    createRow("4110", "TVA à récupérer sur achats", 3000, 0, true),
+                    createRow("4114", "TVA à récup. régul. (NC reçues)", 0, 200, true),
+                    createRow("4400", "Fournisseurs", 0, 8000, false),
+                    createRow("4510", "TVA à payer sur ventes", 0, 6000, true),
+                    createRow("4514", "TVA due régul. (NC envoyées)", 400, 0, true),
+                    createRow("5500", "Banque", 25000, 0, false)
+                ]
+            },
+            {
+                id: 5,
+                name: "Scénario 5 : Intracommunautaire pur",
+                rows: [
+                    createRow("4110", "TVA à récupérer (Belgique)", 1000, 0, true),
+                    createRow("4111", "TVA déductible intracom", 4500, 0, true),
+                    createRow("4510", "TVA à payer (Belgique)", 0, 2000, true),
+                    createRow("4511", "TVA à payer intracom", 0, 4500, true),
+                    createRow("4000", "Clients", 20000, 0, false),
+                    createRow("4400", "Fournisseurs", 0, 15000, false)
+                ]
+            }
+        ];
+
+        // --- COMPOSANT PRINCIPAL ---
+
+        function App() {
+            // State Global
+            const [appState, setAppState] = useState('login'); // login, game, summary
+            const [studentEmail, setStudentEmail] = useState('');
+            const [completedResults, setCompletedResults] = useState([]);
+
+            // State Jeu
+            const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
+            const [selectedAccountIds, setSelectedAccountIds] = useState(new Set());
+            const [journalEntries, setJournalEntries] = useState([]);
+            const [feedback, setFeedback] = useState(null);
+            const [manualAmount, setManualAmount] = useState("");
+            const [selectedManualAccount, setSelectedManualAccount] = useState(MANUAL_ACCOUNTS[0].code);
+            const [isScenarioValidated, setIsScenarioValidated] = useState(false);
+
+            const currentScenario = useMemo(() => SCENARIOS[currentScenarioIndex], [currentScenarioIndex]);
+            const isLastScenario = currentScenarioIndex === SCENARIOS.length - 1;
+
+            // Calculs totaux JOD
+            const journalTotals = useMemo(() => {
+                const debit = journalEntries.reduce((sum, entry) => sum + entry.debit, 0);
+                const credit = journalEntries.reduce((sum, entry) => sum + entry.credit, 0);
+                const diff = Math.abs(debit - credit);
+                const isBalanced = diff < 0.01;
+                return { debit, credit, diff, isBalanced };
+            }, [journalEntries]);
+
+            // Handlers
+            const handleLogin = (email) => {
+                const regex = /^[a-zA-Z0-9.-]+@istlm\.org$/i;
+                if (regex.test(email)) {
+                    setStudentEmail(email.toLowerCase());
+                    setAppState('game');
+                } else {
+                    alert("L'adresse email doit être au format prenom.nom@istlm.org");
+                }
+            };
+
+            const resetScenarioState = () => {
+                setSelectedAccountIds(new Set());
+                setJournalEntries([]);
+                setFeedback(null);
+                setManualAmount("");
+                setIsScenarioValidated(false);
+            };
+
+            const goToNextScenario = () => {
+                const result = {
+                    scenarioName: currentScenario.name,
+                    scenarioRows: currentScenario.rows,
+                    studentEntries: [...journalEntries],
+                    totals: { debit: journalTotals.debit, credit: journalTotals.credit }
+                };
+                
+                const newResults = [...completedResults, result];
+                setCompletedResults(newResults);
+
+                if (isLastScenario) {
+                    setAppState('summary');
+                } else {
+                    setCurrentScenarioIndex(prev => prev + 1);
+                    resetScenarioState();
+                }
+            };
+
+            const restartGame = () => {
+                setCompletedResults([]);
+                setCurrentScenarioIndex(0);
+                resetScenarioState();
+                setAppState('login');
+                setStudentEmail('');
+            };
+
+            const toggleAccountSelection = (id) => {
+                if (isScenarioValidated) return;
+                const newSet = new Set(selectedAccountIds);
+                if (newSet.has(id)) newSet.delete(id);
+                else newSet.add(id);
+                setSelectedAccountIds(newSet);
+            };
+
+            const transferToJournal = () => {
+                if (isScenarioValidated) return;
+                const newEntries = [];
+                const selectedRows = currentScenario.rows.filter(row => selectedAccountIds.has(row.id));
+                const existingCodes = new Set(journalEntries.map(e => e.code));
+                
+                selectedRows.forEach(row => {
+                    if (!existingCodes.has(row.code)) {
+                        newEntries.push({
+                            id: generateId(),
+                            code: row.code,
+                            name: row.name,
+                            debit: row.debit,
+                            credit: row.credit,
+                            isManual: false,
+                            originalSide: row.debit > 0 ? 'debit' : 'credit'
+                        });
+                    }
+                });
+
+                if (newEntries.length === 0) return;
+                setJournalEntries([...journalEntries, ...newEntries]);
+            };
+
+            const toggleEntrySide = (entryId) => {
+                if (isScenarioValidated) return;
+                setJournalEntries(prev => prev.map(entry => {
+                    if (entry.id !== entryId) return entry;
+                    return { ...entry, debit: entry.credit, credit: entry.debit };
+                }));
+            };
+
+            const addManualEntry = () => {
+                if (isScenarioValidated) return;
+                const amount = parseAmount(manualAmount);
+                if (amount <= 0) return;
+                const accountInfo = MANUAL_ACCOUNTS.find(a => a.code === selectedManualAccount);
+                const isPayable = accountInfo.code === '4519';
+                const newEntry = {
+                    id: generateId(),
+                    code: accountInfo.code,
+                    name: accountInfo.name,
+                    debit: isPayable ? 0 : amount,
+                    credit: isPayable ? amount : 0,
+                    isManual: true
+                };
+                setJournalEntries([...journalEntries, newEntry]);
+                setManualAmount("");
+            };
+
+            const removeEntry = (id) => {
+                if (isScenarioValidated) return;
+                setJournalEntries(prev => prev.filter(e => e.id !== id));
+            };
+
+            const verifyEntry = () => {
+                const errors = [];
+                const balanceVatAccounts = currentScenario.rows.filter(r => r.isVat);
+                const journalCodes = new Set(journalEntries.map(e => e.code));
+                
+                // 1. Manquants
+                const missingVat = balanceVatAccounts.filter(r => !journalCodes.has(r.code));
+                if (missingVat.length > 0) errors.push(`Il manque des comptes TVA : ${missingVat.map(r => r.code).join(', ')}.`);
+
+                // 2. Intrus
+                const nonVat = journalEntries.filter(e => {
+                    if (e.isManual) return false;
+                    const original = currentScenario.rows.find(r => r.code === e.code);
+                    return original && !original.isVat;
+                });
+                if (nonVat.length > 0) errors.push(`Comptes incorrects : ${nonVat.map(e => e.code).join(', ')}.`);
+
+                // 3. Contrepassation
+                journalEntries.forEach(entry => {
+                    if (!entry.isManual) {
+                        const original = currentScenario.rows.find(r => r.code === entry.code);
+                        if (original) {
+                            const originalWasDebit = original.debit > 0;
+                            const journalIsCredit = entry.credit > 0;
+                            if (originalWasDebit && !journalIsCredit) errors.push(`Compte ${entry.code} non soldé (devrait être au crédit).`);
+                            else if (!originalWasDebit && journalIsCredit) errors.push(`Compte ${entry.code} non soldé (devrait être au débit).`);
+                        }
+                    }
+                });
+
+                // 4. Calcul TVA nette
+                let totalVatPayable = 0, totalVatRecoverable = 0;
+                balanceVatAccounts.forEach(row => {
+                    totalVatPayable += (row.code.startsWith('41') && row.credit > 0) ? row.credit : 0;
+                    totalVatRecoverable += (row.code.startsWith('45') && row.debit > 0) ? row.debit : 0;
+                    if(row.code.startsWith('45') && row.credit > 0) totalVatPayable += row.credit;
+                    if(row.code.startsWith('41') && row.debit > 0) totalVatRecoverable += row.debit;
+                });
+                
+                // Calcul plus simple basé sur les soldes
+                const sumCredits = balanceVatAccounts.reduce((a,r) => a + r.credit, 0);
+                const sumDebits = balanceVatAccounts.reduce((a,r) => a + r.debit, 0);
+                const netPosition = sumCredits - sumDebits; // >0 = A payer, <0 = A récupérer
+
+                // 5. Centralisateur
+                const centralizerEntry = journalEntries.find(e => e.isManual);
+                if (Math.abs(netPosition) > 0.01) {
+                    if (!centralizerEntry) errors.push("Il manque le compte centralisateur.");
+                    else {
+                        const expected = Math.abs(netPosition);
+                        const match = Math.abs((centralizerEntry.debit + centralizerEntry.credit) - expected) < 0.1;
+                        if (netPosition > 0) {
+                            if (centralizerEntry.code !== '4519') errors.push("TVA à payer : utilisez le 4519.");
+                            else if (centralizerEntry.credit === 0) errors.push("Le 4519 doit être au crédit.");
+                            else if (!match) errors.push(`Montant 4519 incorrect. Attendu : ${formatCurrency(expected)}.`);
+                        } else {
+                            if (centralizerEntry.code !== '4119') errors.push("TVA à récupérer : utilisez le 4119.");
+                            else if (centralizerEntry.debit === 0) errors.push("Le 4119 doit être au débit.");
+                            else if (!match) errors.push(`Montant 4119 incorrect. Attendu : ${formatCurrency(expected)}.`);
+                        }
+                    }
+                }
+
+                // 6. Equilibre
+                if (!journalTotals.isBalanced) errors.push("L'écriture n'est pas équilibrée.");
+
+                if (errors.length > 0) {
+                    setFeedback({ type: 'error', message: "Erreurs détectées :", details: errors });
+                    setIsScenarioValidated(false);
+                } else {
+                    setFeedback({ type: 'success', message: "Bravo ! Centralisation correcte." });
+                    setIsScenarioValidated(true);
+                }
+            };
+
+            // --- VUES ---
+
+            if (appState === 'login') {
+                return (
+                    <div className="min-h-screen flex flex-col justify-center items-center p-4">
+                        <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 border border-slate-200">
+                            <div className="flex justify-center mb-6 text-blue-600"><Icons.School /></div>
+                            <h1 className="text-2xl font-bold text-center text-slate-800 mb-2">Institut Saint-Luc de Frameries</h1>
+                            <h2 className="text-lg text-center text-slate-600 mb-6">Atelier Centralisation TVA</h2>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Email scolaire</label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400"><Icons.User /></div>
+                                        <input 
+                                            type="email" 
+                                            className="block w-full pl-10 pr-3 py-2 border rounded-md focus:ring-blue-500 focus:border-blue-500"
+                                            placeholder="prenom.nom@istlm.org"
+                                            value={studentEmail}
+                                            onChange={(e) => setStudentEmail(e.target.value)}
+                                            onKeyDown={(e) => e.key === 'Enter' && handleLogin(studentEmail)}
+                                        />
+                                    </div>
+                                    <p className="mt-1 text-xs text-slate-400">Format: prenom.nom@istlm.org</p>
+                                </div>
+                                <button onClick={() => handleLogin(studentEmail)} className="w-full py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium transition-colors">Commencer</button>
+                            </div>
+                            <div className="mt-8 pt-6 border-t text-center text-xs text-slate-400">
+                                Créé par Mr Depret pour les 6e TQ Comptabilité.
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (appState === 'summary') {
+                return (
+                    <div className="min-h-screen bg-slate-50 p-8">
+                        {/* Vue Écran */}
+                        <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden no-print">
+                            <div className="h-64 bg-gradient-to-r from-emerald-500 to-blue-500 relative">
+                                <img src="https://images.unsplash.com/photo-1533227297135-34dd089c5158?auto=format&fit=crop&q=80&w=1000" className="w-full h-full object-cover mix-blend-overlay opacity-50" />
+                                <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-4 text-center">
+                                    <div className="mb-4 animate-bounce"><Icons.Party /></div>
+                                    <h1 className="text-4xl font-bold drop-shadow-lg">Félicitations !</h1>
+                                    <p className="text-xl mt-2">Tu as terminé les 5 scénarios.</p>
+                                </div>
+                            </div>
+                            <div className="p-8 text-center space-y-6">
+                                <p className="text-slate-600">Bravo <strong>{studentEmail}</strong> ! Tu peux maintenant imprimer ton rapport.</p>
+                                <div className="flex justify-center gap-4">
+                                    <button onClick={() => window.print()} className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-lg font-bold shadow hover:bg-blue-700"><Icons.Printer /> Imprimer</button>
+                                    <button onClick={restartGame} className="flex items-center gap-2 bg-slate-100 text-slate-700 px-6 py-3 rounded-lg font-medium hover:bg-slate-200"><Icons.Refresh /> Recommencer</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Vue Impression */}
+                        <div className="print-only">
+                            <div className="flex justify-between items-center border-b-2 border-black pb-4 mb-6">
+                                <div>
+                                    <h1 className="text-2xl font-bold">Rapport Centralisation TVA</h1>
+                                    <p className="text-slate-600">Institut Saint-Luc de Frameries</p>
+                                </div>
+                                <div className="text-right">
+                                    <p className="font-bold">{studentEmail}</p>
+                                    <p className="text-sm">{new Date().toLocaleDateString()}</p>
+                                </div>
+                            </div>
+                            <div className="space-y-6">
+                                {completedResults.map((result, idx) => (
+                                    <div key={idx} className="page-break">
+                                        <h3 className="font-bold bg-slate-100 p-2 mb-2">Scénario {idx+1} : {result.scenarioName}</h3>
+                                        <div className="mb-4">
+                                            <h4 className="text-xs uppercase font-bold text-slate-500">Balance (Extrait TVA)</h4>
+                                            <table className="w-full text-xs border border-slate-300">
+                                                <thead><tr className="bg-slate-50"><th className="border p-1">Cpt</th><th className="border p-1">Nom</th><th className="border p-1 text-right">D</th><th className="border p-1 text-right">C</th></tr></thead>
+                                                <tbody>
+                                                    {result.scenarioRows.filter(r => r.isVat).map(r => (
+                                                        <tr key={r.id}>
+                                                            <td className="border p-1">{r.code}</td><td className="border p-1">{r.name}</td>
+                                                            <td className="border p-1 text-right">{r.debit>0?formatCurrency(r.debit):''}</td><td className="border p-1 text-right">{r.credit>0?formatCurrency(r.credit):''}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div>
+                                            <h4 className="text-xs uppercase font-bold text-slate-500">Écriture JOD</h4>
+                                            <table className="w-full text-sm border border-slate-300">
+                                                <thead><tr className="bg-slate-50"><th className="border p-1">Cpt</th><th className="border p-1">Nom</th><th className="border p-1 text-right">D</th><th className="border p-1 text-right">C</th></tr></thead>
+                                                <tbody>
+                                                    {result.studentEntries.map(e => (
+                                                        <tr key={e.id}>
+                                                            <td className="border p-1 font-bold">{e.code}</td><td className="border p-1">{e.name}</td>
+                                                            <td className="border p-1 text-right">{e.debit>0?formatCurrency(e.debit):''}</td><td className="border p-1 text-right">{e.credit>0?formatCurrency(e.credit):''}</td>
+                                                        </tr>
+                                                    ))}
+                                                    <tr className="bg-slate-100 font-bold"><td colSpan={2} className="text-right p-1">Totaux</td><td className="border p-1 text-right">{formatCurrency(result.totals.debit)}</td><td className="border p-1 text-right">{formatCurrency(result.totals.credit)}</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Vue Jeu
+            return (
+                <div className="min-h-screen pb-12 no-print">
+                    <header className="bg-white border-b sticky top-0 z-10 shadow-sm py-4">
+                        <div className="max-w-7xl mx-auto px-4 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-blue-600 p-2 rounded text-white"><Icons.Calculator /></div>
+                                <div><h1 className="font-bold text-slate-800">Atelier TVA</h1><p className="text-xs text-slate-500">{studentEmail}</p></div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <span className="bg-slate-100 px-3 py-1 rounded-full text-sm font-medium">Scénario {currentScenarioIndex+1}/5</span>
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+                        <div className="bg-blue-50 border border-blue-100 rounded-xl p-6 relative overflow-hidden">
+                            <div className="absolute top-0 right-0 p-4 opacity-10 text-blue-600"><Icons.BookOpen /></div>
+                            <h2 className="font-bold text-blue-900 mb-2">Consignes</h2>
+                            <p className="text-blue-800 text-sm">1. Sélectionne les comptes TVA. 2. Transfère et solde (inverse D/C). 3. Équilibre avec 4119 ou 4519.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                            {/* Balance */}
+                            <div className={`bg-white rounded-xl shadow border flex flex-col ${isScenarioValidated?'opacity-70 pointer-events-none':''}`}>
+                                <div className="p-4 bg-slate-50 border-b font-bold text-slate-700">Balance des Comptes</div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm">
+                                        <thead className="bg-slate-50 text-xs text-slate-500 uppercase text-left"><tr><th className="p-3"></th><th className="p-3">N°</th><th className="p-3">Nom</th><th className="p-3 text-right">D</th><th className="p-3 text-right">C</th></tr></thead>
+                                        <tbody className="divide-y">
+                                            {currentScenario.rows.map(row => (
+                                                <tr key={row.id} onClick={() => toggleAccountSelection(row.id)} className={`cursor-pointer hover:bg-blue-50 ${selectedAccountIds.has(row.id)?'bg-blue-50':''}`}>
+                                                    <td className="p-3"><div className={`w-5 h-5 rounded border flex items-center justify-center ${selectedAccountIds.has(row.id)?'bg-blue-600 border-blue-600 text-white':''}`}>{selectedAccountIds.has(row.id) && <Icons.CheckCircle />}</div></td>
+                                                    <td className="p-3 font-mono font-bold">{row.code}</td><td className="p-3">{row.name}</td>
+                                                    <td className="p-3 text-right font-mono">{row.debit>0?formatCurrency(row.debit):'-'}</td><td className="p-3 text-right font-mono">{row.credit>0?formatCurrency(row.credit):'-'}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="p-4 border-t bg-slate-50">
+                                    <button onClick={transferToJournal} disabled={selectedAccountIds.size===0} className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 flex justify-center items-center gap-2">Transférer <Icons.ArrowRight /></button>
+                                </div>
+                            </div>
+
+                            {/* JOD */}
+                            <div className="space-y-6">
+                                <div className={`bg-white rounded-xl shadow border flex flex-col min-h-[400px] ${isScenarioValidated?'pointer-events-none':''}`}>
+                                    <div className="p-4 bg-slate-50 border-b font-bold text-slate-700 flex justify-between">
+                                        <span>Journal des Opérations Diverses</span>
+                                        {!isScenarioValidated && <button onClick={resetScenarioState} className="text-slate-400 hover:text-red-500"><Icons.Trash /></button>}
+                                    </div>
+                                    <div className="overflow-x-auto flex-grow">
+                                        <table className="w-full text-sm">
+                                            <thead className="bg-slate-50 text-xs text-slate-500 uppercase text-left"><tr><th className="p-3">Action</th><th className="p-3">Compte</th><th className="p-3 text-right">D</th><th className="p-3 text-right">C</th><th className="p-3"></th></tr></thead>
+                                            <tbody className="divide-y">
+                                                {journalEntries.length===0 ? <tr><td colSpan={5} className="p-8 text-center text-slate-400">Journal vide</td></tr> : 
+                                                journalEntries.map(e => (
+                                                    <tr key={e.id} className="group hover:bg-slate-50">
+                                                        <td className="p-2"><button onClick={()=>toggleEntrySide(e.id)} className="p-1 text-blue-600 border rounded hover:bg-blue-50" title="Solder"><Icons.ArrowRightLeft /></button></td>
+                                                        <td className="p-2"><div className="font-bold">{e.code}</div><div className="text-xs truncate max-w-[120px]">{e.name}</div></td>
+                                                        <td className={`p-2 text-right font-mono ${e.debit>0?'text-emerald-700 font-bold':''}`}>{e.debit>0?formatCurrency(e.debit):'-'}</td>
+                                                        <td className={`p-2 text-right font-mono ${e.credit>0?'text-emerald-700 font-bold':''}`}>{e.credit>0?formatCurrency(e.credit):'-'}</td>
+                                                        <td className="p-2"><button onClick={()=>removeEntry(e.id)} className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100"><Icons.Trash /></button></td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                            <tfoot className="bg-slate-50 font-bold border-t">
+                                                <tr><td colSpan={2} className="p-3 text-right">Totaux</td>
+                                                    <td className={`p-3 text-right ${journalTotals.isBalanced?'text-emerald-600':'text-red-600'}`}>{formatCurrency(journalTotals.debit)}</td>
+                                                    <td className={`p-3 text-right ${journalTotals.isBalanced?'text-emerald-600':'text-red-600'}`}>{formatCurrency(journalTotals.credit)}</td>
+                                                    <td></td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                    {!isScenarioValidated && (
+                                        <div className="p-4 bg-slate-100 border-t flex gap-2 flex-wrap">
+                                            <select className="border rounded px-2 py-1 text-sm flex-grow" value={selectedManualAccount} onChange={e=>setSelectedManualAccount(e.target.value)}>{MANUAL_ACCOUNTS.map(a=><option key={a.code} value={a.code}>{a.code} - {a.name}</option>)}</select>
+                                            <input type="number" className="border rounded px-2 py-1 w-24 text-sm" placeholder="Montant" value={manualAmount} onChange={e=>setManualAmount(e.target.value)} />
+                                            <button onClick={addManualEntry} className="bg-slate-800 text-white px-3 py-1 rounded text-sm hover:bg-slate-700"><Icons.Plus /> Ajouter</button>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {!isScenarioValidated ? 
+                                    <button onClick={verifyEntry} className="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl shadow hover:bg-emerald-700">Vérifier</button> :
+                                    <button onClick={goToNextScenario} className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow hover:bg-blue-700 animate-pulse">{isLastScenario?"Voir Résultats":"Scénario Suivant"} &rarr;</button>
+                                }
+
+                                {feedback && (
+                                    <div className={`p-4 rounded-xl border flex gap-3 ${feedback.type==='error'?'bg-red-50 border-red-200 text-red-900':feedback.type==='success'?'bg-emerald-50 border-emerald-200 text-emerald-900':'bg-blue-50 border-blue-200'}`}>
+                                        <div className="mt-1">{feedback.type==='error'?<Icons.AlertCircle />:<Icons.CheckCircle />}</div>
+                                        <div>
+                                            <div className="font-bold">{feedback.message}</div>
+                                            {feedback.details && <ul className="list-disc list-inside text-sm mt-1">{feedback.details.map((d,i)=><li key={i}>{d}</li>)}</ul>}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
